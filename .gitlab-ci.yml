@@ -1,0 +1,136 @@
+default:
+  image: gradle:9.5.1-jdk17@sha256:1d769ab80e82b12346e106ad8536a8f659d02167089bebef44448311ee6fb16f
+  tags:
+    - saas-linux-small-amd64
+
+.gradle_job:
+  before_script:
+    - java -version
+    - chmod +x ./gradlew
+    - export GRADLE_USER_HOME="$CI_PROJECT_DIR/.gradle"
+
+stages:
+  - test
+  - build
+  - dockerize
+
+test_job:
+  extends: .gradle_job
+  stage: test
+  timeout: 15 minutes
+  services:
+    - name: postgres:14-alpine
+      alias: postgres
+  variables:
+    # Disposable fixtures only. No host port is published; never reuse elsewhere.
+    POSTGRES_DB: "quickbite_ss09_bai03_test"
+    POSTGRES_USER: "ci_ss09_bai03"
+    POSTGRES_PASSWORD: "ss09-bai03-disposable-only"
+    SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/quickbite_ss09_bai03_test"
+    SPRING_DATASOURCE_USERNAME: "ci_ss09_bai03"
+    SPRING_DATASOURCE_PASSWORD: "$POSTGRES_PASSWORD"
+    SPRING_PROFILES_ACTIVE: "ci-test"
+  script:
+    - export JWT_SECRET_KEY="$(head -c 48 /dev/urandom | base64 | tr -d '\n')"
+    - ./gradlew test
+    - bash scripts/verify-test-results.sh
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - build/test-results/test/*.xml
+    paths:
+      - build/reports/tests/test/
+      - build/test-results/test/*.xml
+    expire_in: 1 day
+
+build_job:
+  extends: .gradle_job
+  stage: build
+  timeout: 15 minutes
+  dependencies: []
+  script:
+    - ./gradlew build -x test
+    - ls -lh build/libs/
+    - sha256sum build/libs/*.jar | tee build/libs/SHA256SUMS
+    - test -s build/libs/user-service.jar
+    - sha256sum build/libs/user-service.jar > jar.sha256
+    - bash scripts/verify-artifact.sh build/libs/user-service.jar "$(sha256sum build/libs/user-service.jar | cut -d ' ' -f 1)"
+    - java scripts/VerifyPackagedJar.java build/libs/user-service.jar
+  artifacts:
+    paths:
+      - build/libs/*.jar
+      - build/libs/SHA256SUMS
+      - jar.sha256
+    expire_in: 1 day
+    when: on_success
+
+dockerize_job:
+  stage: dockerize
+  timeout: 20 minutes
+  image: docker:29.1.3-cli@sha256:4fa0ee1f3a7e4354c4ea34558b6d4ee32859baf4973d4c8ccc8e7fe3dd730c04
+  services:
+    - name: docker:29.1.3-dind@sha256:173f284a4299164772a90f52b373e73e087583c0963f1334c9995f190ef6f3f5
+      alias: docker
+      variables:
+        HEALTHCHECK_TCP_PORT: "2376"
+  dependencies:
+    - build_job
+  variables:
+    # /builds is shared by job/services; outside checkout so cleanup cannot erase it.
+    # Requires an isolated hosted runner. Never publish this directory as artifacts.
+    DOCKER_TLS_CERTDIR: "/builds/.ss09-bai04-dind-certs"
+    DOCKER_CERT_PATH: "/builds/.ss09-bai04-dind-certs/client"
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_HOST: "tcp://docker:2376"
+    DOCKER_CONFIG: "/tmp/ss09-bai04-docker-config"
+    DOCKER_REPOSITORY: "md05-ss09-bai04-user-service"
+    IMAGE_VERSION: "1.0.0"
+    # Preliminary runs use the full commit SHA; enable only for the final submission.
+    PUBLISH_STABLE: "false"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true" && $CI_PIPELINE_SOURCE == "push"'
+      when: on_success
+    - when: never
+  before_script:
+    - |
+      set -eu
+      if [ "${CI_DEBUG_TRACE:-false}" = "true" ]; then
+        echo 'Refusing registry authentication with CI_DEBUG_TRACE enabled'
+        exit 1
+      fi
+      attempt=0
+      until test -s "$DOCKER_CERT_PATH/ca.pem" &&
+            test -s "$DOCKER_CERT_PATH/cert.pem" &&
+            test -s "$DOCKER_CERT_PATH/key.pem" && docker info > /dev/null 2>&1; do
+        attempt=$((attempt + 1))
+        if [ "$attempt" -ge 30 ]; then
+          echo 'TLS DinD readiness timeout; verify hosted runner certificate sharing'
+          exit 1
+        fi
+        sleep 2
+      done
+    - docker version
+    - docker info
+    - apk add --no-cache curl jq
+    - |
+      set +x
+      set -eu
+      test -n "${DOCKER_USERNAME:-}"
+      test -n "${DOCKER_PASSWORD:-}"
+      umask 077
+      mkdir -p "$DOCKER_CONFIG"
+      printf '%s' "$DOCKER_PASSWORD" | docker login \
+        --username "$DOCKER_USERNAME" --password-stdin
+  script:
+    - test -s build/libs/user-service.jar
+    - sha256sum -c jar.sha256
+    - sh scripts/publish-image.sh
+  after_script:
+    - docker logout
+    - rm -f "$DOCKER_CONFIG/config.json"
+  artifacts:
+    when: on_success
+    paths:
+      - verification/
+    expire_in: 1 day

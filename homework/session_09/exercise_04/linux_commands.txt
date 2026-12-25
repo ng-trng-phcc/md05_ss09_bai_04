@@ -1,0 +1,81 @@
+SS09 Exercise 04 — chronological executed-command record
+Date: 2026-12-26 local workstation timezone (+07:00).
+Sensitive values are never recorded. This is a curated task command record, not shell history.
+
+[Physical workstation: environment preflight]
+pwd
+cat /etc/os-release
+git --version
+gh --version
+gh auth status                         # token line redacted before output
+gh api user --jq .login
+glab --version
+glab auth status                       # CLI masks token
+free -h
+df -h /home/white_ember /tmp/opencode
+
+[Physical workstation: committed dependency discovery, read-only]
+git -C /home/white_ember/DevOps-Lab/md05_ss09_bai_03 status --short
+git -C /home/white_ember/DevOps-Lab/md05_ss09_bai_03 log -3 --format='%H %aI %s'
+git -C /home/white_ember/DevOps-Lab/md05_ss09_bai_03 remote -v
+git -C /home/white_ember/DevOps-Lab/md05_ss09_bai_02 status --short
+git -C /home/white_ember/DevOps-Lab/md05_ss09_bai_02 log -3 --format='%H %aI %s'
+git -C /home/white_ember/DevOps-Lab/md05_ss09_bai_01 log -3 --format='%H %aI %s'
+glab api user
+glab api projects/ng-trng-phcc%2Fmd05_ss09_bai_03
+glab api 'projects/ng-trng-phcc%2Fmd05_ss09_bai_03/pipelines?per_page=5'
+glab api projects/ng-trng-phcc%2Fmd05_ss09_bai_04  # 404 before creation
+gh api repos/ng-trng-phcc/md05_ss09_bai_04          # 404 before creation
+glab api projects/90740665/pipelines/3247500288
+glab api projects/90740665/pipelines/3247500288/jobs # []
+glab api namespaces/151359295                     # free; zero minutes used
+glab api projects/90740665/repository/branches/main
+gh api repos/ng-trng-phcc/md05_ss09_bai_03/commits/main
+gh api repos/ng-trng-phcc/md05_ss05_bai_04/commits/5734a76ee28cc9a4fd164294fc3ac2b0080b2b9a
+glab api 'projects/90740665/runners?per_page=100'
+glab api 'runners/all?type=instance_type&status=online&tag_list=saas-linux-small-amd64&per_page=5' # 403; no global access attempted again
+glab api runners/54907241
+git -C /home/white_ember/DevOps-Lab/md05_ss09_bai_03 ls-tree -r --name-only 4877ca64af46e315da24d11a7a57d007eac021c0
+# git show of committed build/settings/config/tests/scripts; all read-only.
+# Existing Docker config existence checked: absent. No auth-store contents read.
+hyprctl -j activeworkspace
+hyprctl -j clients
+
+[Physical workstation: official research]
+agent-browser skills get core
+agent-browser --session ss09-bai04-research read <each official URL listed in docs/research-notes.md>
+agent-browser --session ss09-bai04-research read https://docs.gitlab.com/ci/services/ --filter builds
+# Python urllib: anonymous auth.docker.io pull-scope bearer -> Registry V2 manifests
+# Checked gradle:9.5.1-jdk17, docker:29.1.3-cli/-dind, eclipse-temurin:17-jre-alpine.
+# Anonymous bearer only held in process memory; never printed or stored.
+
+[Physical workstation: isolated project/source preparation]
+glab api projects --method POST --field name=md05_ss09_bai_04 --field path=md05_ss09_bai_04 --field namespace_id=151359295 --field visibility=private --field initialize_with_readme=false --field shared_runners_enabled=true --field description='SS09 Exercise 04: QuickBite PostgreSQL tests, build artifacts and GitLab DinD Docker Hub publishing'
+# Python subprocess captured git archive and extracted only these paths to new workspace:
+git -C /home/white_ember/DevOps-Lab/md05_ss09_bai_03 archive 4877ca64af46e315da24d11a7a57d007eac021c0 .env.example .gitignore .gitlab-ci.yml build.gradle settings.gradle gradle.properties gradlew gradlew.bat gradle src scripts
+git init --initial-branch=main /home/white_ember/DevOps-Lab/md05_ss09_bai_04
+git config --local user.name ng.trgg.phcc
+git config --local user.email phuockt04062005@gmail.com
+git remote add origin git@github.com:ng-trng-phcc/md05_ss09_bai_04.git
+git remote add gitlab https://gitlab.com/ng-trng-phcc/md05_ss09_bai_04.git
+# Files edited using apply-patch tool; no source/build tree from another agent copied.
+glab api graphql --method POST --input -  # queried Namespace ciMinutesUsage; schema error, no state changed
+glab api projects/90741621/protected_branches --method POST --field name=main --field push_access_level=40 --field merge_access_level=40 --field allow_force_push=false
+glab api projects/90741621/ci/lint --method POST --input - # JSON content=current YAML; include_merged_yaml/include_jobs=true; valid, zero warnings/errors
+java -version                           # workstation Java 21; not CI Java 17 output
+git diff --no-index -- /home/white_ember/DevOps-Lab/md05_ss09_bai_03/src /home/white_ember/DevOps-Lab/md05_ss09_bai_04/src # identical
+
+[GitLab test job: NOT EXECUTED in Exercise 04]
+No ./gradlew test, SQL readiness, JUnit results or PostgreSQL server version observed.
+Configured commands are in .gitlab-ci.yml, not misrepresented as executed here.
+
+[GitLab build job: NOT EXECUTED in Exercise 04]
+No ./gradlew build -x test, remote JAR or SHA-256 manifest generated.
+
+[GitLab dockerize job: NOT EXECUTED in Exercise 04]
+No artifact download, docker info/login/build/inspect/create/cp/push/logout observed.
+Configured password-stdin command is documented in docs/registry-authentication.md.
+No remote manifest inspection or anonymous docker pull occurred.
+
+[Temporary verification containers]
+None created. No physical workstation DinD operations executed.
