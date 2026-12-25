@@ -119,8 +119,8 @@ dockerize_job:
     DOCKER_CONFIG: "/tmp/ss09-bai04-docker-config"
     DOCKER_REPOSITORY: "md05-ss09-bai04-user-service"
     IMAGE_VERSION: "1.0.0"
-    # Preliminary runs use the full commit SHA; enable only for the final submission.
-    PUBLISH_STABLE: "false"
+    # Final submission targets 1.0.0; script refuses to overwrite any existing tag.
+    PUBLISH_STABLE: "true"
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true" && $CI_PIPELINE_SOURCE == "push"'
       when: on_success
@@ -160,8 +160,11 @@ dockerize_job:
     - sha256sum -c jar.sha256
     - sh scripts/publish-image.sh
   after_script:
-    - docker logout
-    - rm -f "$DOCKER_CONFIG/config.json"
+    - |
+      cleanup_status=0
+      if docker logout; then :; else cleanup_status=1; fi
+      rm -f "$DOCKER_CONFIG/config.json"
+      exit "$cleanup_status"
   artifacts:
     when: on_success
     paths:
@@ -247,6 +250,7 @@ Script thực tế bổ sung version/created labels và preliminary SHA tag. `ve
 | Private GitLab project | https://gitlab.com/ng-trng-phcc/md05_ss09_bai_04 |
 | GitLab schema lint | Valid, không lỗi/cảnh báo; effective config đúng ba job/stage, không Java trong dockerize |
 | Successful pipeline URL / job IDs | Chưa có; xem execution record |
+| Actual implementation pipeline | [3247530029](https://gitlab.com/ng-trng-phcc/md05_ss09_bai_04/-/pipelines/3247530029), failed trước runner, zero jobs; simulation trả identity verification required |
 | PostgreSQL / build / artifact download / DinD / login / push | Chưa chạy trong bài 04 |
 | Artifact SHA / packaged SHA / image ID / image size | Chưa có, không dùng lại output bài 03 |
 | Docker Hub URL / image reference / digest | Chưa xác minh namespace/repository; chưa publish |
@@ -255,6 +259,8 @@ Script thực tế bổ sung version/created labels và preliminary SHA tag. `ve
 Screenshots chỉ được thêm khi có nội dung thật. Không có ảnh Variables/push/test thành công khi chưa có biến/job. Danh sách evidence và SHA-256 ở [evidence record](homework/session_09/exercise_04/evidence-status.md); các ảnh cấu hình nếu có chỉ chứng minh file, không chứng minh runtime.
 
 <!-- BEGIN EVIDENCE -->
+![Cấu hình ba stage thật — không phải bằng chứng job thành công](homework/session_09/exercise_04/03_gitlab_ci_three_stages.png)
+![Dockerfile runtime thật](homework/session_09/exercise_04/04_artifact_based_dockerfile.png)
 <!-- END EVIDENCE -->
 
 ## 8. Tái lập sau khi gỡ blocker
@@ -262,8 +268,8 @@ Screenshots chỉ được thêm khi có nội dung thật. Không có ảnh Var
 1. Chủ tài khoản hoàn thành **GitLab identity verification** qua UI chính thức, không bypass/trả phí/tạo privileged local runner.
 2. Xác minh Docker ID, public repo rỗng, PAT và hai protected Variables như trên. Không gửi secret qua chat; không chụp màn hình token.
 3. Kiểm tra main protected/can_push, lint static + simulation; xem runner TLS/shared-volume thực tế. Không tắt TLS nếu chưa điều tra.
-4. Preliminary push dùng `PUBLISH_STABLE=false`. Audit actual test results, build artifacts, artifact download, TLS, login, build, hash và push; thu evidence thật.
-5. Final commit message `25-12-26 | md05_ss09_bài_04`, final stable enabled, push cùng SHA GitLab/GitHub. Kiểm tra pipeline đủ ba stage, timestamps, OCI revision = final SHA và public digest/pull. Nếu 1.0.0 đã tồn tại, script dừng, không tự overwrite.
+4. Nếu cần preliminary run, review commit đặt `PUBLISH_STABLE=false` để dùng full source-SHA tag. Audit actual test results, build artifacts, artifact download, TLS, login, build, hash và push; thu evidence thật. Không override qua pipeline variables.
+5. Cấu hình cuối đã đặt `PUBLISH_STABLE=true`, `IMAGE_VERSION=1.0.0`. Final commit message `25-12-26 | md05_ss09_bài_04`, push cùng SHA GitLab/GitHub. Kiểm tra pipeline đủ ba stage, timestamps, OCI revision = final SHA và public digest/pull. Nếu 1.0.0 đã tồn tại, script dừng, không tự overwrite.
 6. Cập nhật Release notes bằng final pipeline/digest; không tạo vòng lặp commit evidence bất tận. Báo PARTIAL/BLOCKED nếu còn thiếu thực thi.
 
 ## 9. Tài liệu chi tiết

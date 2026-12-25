@@ -79,3 +79,53 @@ No remote manifest inspection or anonymous docker pull occurred.
 
 [Temporary verification containers]
 None created. No physical workstation DinD operations executed.
+
+[Physical workstation: validation, public submission and actual blocked pipeline]
+# Python/PyYAML checks of stages, artifacts, effective before_script, trusted rules.
+sh -n scripts/publish-image.sh
+sh -n scripts/verify-image.sh
+bash -n scripts/verify-artifact.sh
+bash -n scripts/verify-test-results.sh
+javac --release 17 -d /tmp/opencode/ss09-bai04/classes scripts/VerifyPackagedJar.java
+# Exact git-show byte comparisons of inherited src/tests/build/wrapper/verifier pass.
+# Scoped sensitive-pattern scan checks files without displaying matched values; no secret found.
+glab api projects/90741621 --method PUT --field ci_pipeline_variables_minimum_override_role=no_one_allowed
+gh repo create ng-trng-phcc/md05_ss09_bai_04 --public --description 'Rikkei DevOps SS09 Exercise 04: GitLab CI artifact-based DinD Docker Hub publishing (remote execution currently blocked)'
+git add .env.example .gitignore .gitlab-ci.yml .dockerignore Dockerfile README.md build.gradle settings.gradle gradle.properties gradlew gradlew.bat gradle src scripts docs homework
+git diff --cached --check # reports inherited whitespace/CRLF only; preserved original source
+git diff --cached --check -- .gitlab-ci.yml Dockerfile .dockerignore scripts/VerifyPackagedJar.java scripts/publish-image.sh scripts/verify-image.sh docs README.md homework .gitignore # pass
+git commit -m '25-12-26 | md05_ss09_bài_04 | implement artifact-based Docker publishing'
+git -c credential.helper= -c 'credential.helper=!glab auth git-credential' push -u gitlab main
+glab api 'projects/90741621/pipelines?per_page=5'
+glab api projects/90741621/repository/branches/main # protected/can_push/default true
+glab api projects/90741621/variables # [] (no value printed)
+glab api projects/90741621/ci/lint --method POST --input - # dry_run/ref main/include_jobs; identity verification required, zero jobs
+glab api projects/90741621/pipelines/3247530029
+glab api projects/90741621/pipelines/3247530029/jobs # []
+git push -u origin main
+agent-browser session id --scope worktree --prefix ss09-bai04
+agent-browser --session ss09-bai04-42ff2d394302 --headed open https://hub.docker.com/
+agent-browser --session ss09-bai04-42ff2d394302 snapshot -i # Sign in / Sign up, Docker ID still unknown
+# New browser only, existing user sessions untouched. Closed after read-only check.
+agent-browser --session ss09-bai04-42ff2d394302 close
+
+[Physical workstation: authentic screenshots]
+# Legacy hyprctl dispatch syntax rejected; read actual Lua API/config (no settings changed).
+hyprctl --help
+hyprctl dispatch 'hl.dsp.focus({workspace=94})'
+# Launched assignment-only Kitty windows using hl.dsp.exec_cmd; no OpenCode captured.
+# Commands actually displayed: cat Dockerfile; python3 scripts/show-ci-evidence.py.
+hyprctl -j activewindow
+hyprctl -j monitors
+grim -g '13,47 1574x840' homework/session_09/exercise_04/04_artifact_based_dockerfile.png
+# A clipped first CI capture was replaced after verifying real terminal content and window geometry.
+kitty @ --to unix:/tmp/opencode/ss09-bai04/kitty-evidence.sock get-text
+grim -g '13,47 1574x840' homework/session_09/exercise_04/03_gitlab_ci_three_stages.png
+# Python Pillow verifies both PNGs; hashlib records SHA256SUMS; visually reviewed.
+# Final static lint rerun: valid=true/errors=[]/warnings=[]; .pre/.post are GitLab built-ins,
+# not additional user-declared stages. Final PUBLISH_STABLE=true; no existing tag overwritten.
+
+[Post-final-commit verification]
+The final pipeline, synchronized remote HEAD checks, Release creation/asset verification
+are recorded with actual results in GitHub Release notes to avoid recursive evidence commits.
+No future CI commands are labeled as executed by this document.

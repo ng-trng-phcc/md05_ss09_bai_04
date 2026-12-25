@@ -9,6 +9,17 @@ Implementation is not a successful Docker publication. No Exercise 04 test/build
 Exercise 03 final local/GitHub/GitLab source commit: `4877ca64af46e315da24d11a7a57d007eac021c0`.
 Latest pipeline: https://gitlab.com/ng-trng-phcc/md05_ss09_bai_03/-/pipelines/3247500288 , `failed`, no jobs. Previous reports describe six local passing tests on PostgreSQL 14.25, but those are **upstream local preflight**, not Exercise 04 or successful inherited GitLab CI. No generated JAR/build directory was copied. `build.gradle` names the executable `build/libs/user-service.jar`; this name is source-verified but not confirmed from a new remote build output.
 
+## Actual Exercise 04 control-plane verification
+
+- Private project ID `90741621`: https://gitlab.com/ng-trng-phcc/md05_ss09_bai_04 . Default main protected; owner `can_push=true`; Maintainer push/merge only; force-push false. Pipeline variable override role `no_one_allowed` prevents runtime override of trust-related variables; required credential Variables remain supported separately.
+- Implementation commit `562ffa9e1ed3ea9b056151f8a6e43a6bd49794ba`, message `25-12-26 | md05_ss09_bài_04 | implement artifact-based Docker publishing`.
+- Actual push pipeline **3247530029**: https://gitlab.com/ng-trng-phcc/md05_ss09_bai_04/-/pipelines/3247530029 . API `status=failed`, `started_at=null`, `finished_at=2026-12-25T17:48:29.848Z`, Jobs API `[]`, no YAML errors. This is a pre-execution rejection, not a failed PostgreSQL test or Docker build.
+- Project-scoped static CI Lint: `valid=true`, errors `[]`, warnings `[]`; effective jobs include test/build/dockerize. Merged before_script shows Java only in test/build. Stage list exactly test/build/dockerize. Simulation on protected main: `valid=false`, error **Identity verification is required in order to run CI jobs**, jobs `[]`.
+- Project Variables list API returns `[]`: neither registry variable exists yet. No actual values retrieved. Docker Hub opened in an isolated browser session and showed **Sign in / Sign up**, which does not prove the owner lacks an account; Docker ID remains unknown. No user browser session or Docker credentials were imported/modified.
+- Shell `sh -n` for publish/image-verification scripts and `bash -n` for inherited scripts pass. New JAR-audit Java source compiles with `javac --release 17`; no application JAR built locally. Source, tests, Gradle build files, wrapper and result verifier match inherited commit byte-for-byte.
+- Scoped repository sensitive-pattern scan found no actual PAT/private-key/credential-URL markers. New-file whitespace check passes. A whole-tree `git diff --check` reports pre-existing Windows-wrapper CRLF and upstream Java/YAML trailing whitespace; these inherited bytes are deliberately preserved, not silently changed.
+- Final stable configuration uses `PUBLISH_STABLE=true`, `IMAGE_VERSION=1.0.0`. No image exists from the preliminary implementation pipeline. Final source pipeline is recorded in Release notes/final report; a failed final pipeline is not represented as success.
+
 ## Required measurements
 
 | Measurement | Actual Exercise 04 result |

@@ -4,6 +4,8 @@
 
 Actual Docker ID: **not established**. No local Docker config exists; existing coursework contained no verified Docker Hub namespace. No account name, repository ownership, destination tag absence, PAT scope or CI login success is assumed. GitHub/GitLab username `ng-trng-phcc` is not evidence of a Docker ID. No token was requested in the conversation, read from a credential store, printed, committed or captured.
 
+An isolated browser visited Docker Hub and displayed Sign in / Sign up. This is not evidence that no existing user account exists. Project Variables API returned an empty list. Main is actually protected with owner push access; no credential variables were fabricated. Pipeline-variable overrides are disabled for this project (`no_one_allowed`), independent of stored protected credential Variables.
+
 ## Account owner steps (official UI)
 
 1. If needed, register at https://hub.docker.com/signup and complete verification yourself. Otherwise sign in and confirm your **Docker ID**, not display name. You may communicate the public ID; never send the PAT in chat.

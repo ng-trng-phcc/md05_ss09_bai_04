@@ -32,4 +32,6 @@ Conventional DinD requires runner-side privileged services. Hosted `saas-linux-*
 
 The verified upstream Exercise 03 pipeline has zero jobs and an identity-verification blocker. No DinD attempt exists, so there is no evidence of Docker network, TLS, privileged-service, login, image-build or registry failure. Do not label those hypothetical issues as observed failures. If runner architecture cannot share certificates safely when execution becomes possible, stop and report it rather than disable TLS or expose a local socket. Rootless BuildKit could be discussed separately but is not substituted for required DinD.
 
+Exercise 04 independently confirms the restriction: pipeline `3247530029` at `562ffa9e1ed3ea9b056151f8a6e43a6bd49794ba` is failed with no jobs and no start time; its CI Lint simulation explicitly returns `Identity verification is required in order to run CI jobs`. No runner was allocated. Static CI Lint is valid with no warnings/errors, which does not prove runtime certificate sharing.
+
 See [verification](artifact-and-image-verification.md) for Exercise 04's own lint/pipeline status.

@@ -86,8 +86,8 @@ dockerize_job:
     DOCKER_CONFIG: "/tmp/ss09-bai04-docker-config"
     DOCKER_REPOSITORY: "md05-ss09-bai04-user-service"
     IMAGE_VERSION: "1.0.0"
-    # Preliminary runs use the full commit SHA; enable only for the final submission.
-    PUBLISH_STABLE: "false"
+    # Final submission targets 1.0.0; script refuses to overwrite any existing tag.
+    PUBLISH_STABLE: "true"
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true" && $CI_PIPELINE_SOURCE == "push"'
       when: on_success
@@ -127,8 +127,11 @@ dockerize_job:
     - sha256sum -c jar.sha256
     - sh scripts/publish-image.sh
   after_script:
-    - docker logout
-    - rm -f "$DOCKER_CONFIG/config.json"
+    - |
+      cleanup_status=0
+      if docker logout; then :; else cleanup_status=1; fi
+      rm -f "$DOCKER_CONFIG/config.json"
+      exit "$cleanup_status"
   artifacts:
     when: on_success
     paths:

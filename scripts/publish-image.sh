@@ -14,9 +14,8 @@ temp_dir=$(mktemp -d /tmp/ss09-bai04-registry.XXXXXX)
 cleanup() {
   result=$?
   trap - EXIT
-  rm -f "$temp_dir/repository.json" "$temp_dir/tag.json" "$temp_dir/anonymous/config.json"
-  if [ -d "$temp_dir/anonymous" ]; then rmdir "$temp_dir/anonymous"; fi
-  rmdir "$temp_dir"
+  # buildx can add its own subdirectories; remove only our newly allocated directory.
+  case "$temp_dir" in /tmp/ss09-bai04-registry.*) rm -rf -- "$temp_dir";; *) result=1;; esac
   exit "$result"
 }
 trap cleanup EXIT
